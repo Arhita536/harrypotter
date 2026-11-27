@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Harry Potter Character Pyramid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   THEME
+   ========================================================================== */
+:root{
+  --bg:#080506; --burg:#5a111f; --burg2:#7c1b2e; --burg-deep:#2b0a11;
+  --gold:#c8a45a; --gold2:#e8d39b; --gold-dim:#8d7340;
+  --parch:#eadbb8; --parch2:#cfb98a; --ink:#2a1a12; --text:#efe4cc; --muted:#a99a7c;
+  --serif:'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif;
+  --body:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --bw:30px;           /* level badge width */
+  --g:8px;             /* slot gap */
+  --s:min(96px,calc((100vw - 40px - 2*(var(--bw) + 8px) - 3*var(--g))/4)); /* slot size */
+  /* ---- PORTRAIT IMAGE SETTINGS (edit freely) ----
+     Card portrait box is 4:4.6 (about 400x460 px is ideal); pyramid slots are square.
+     --img-fit: cover fills the box and crops; contain shows the whole picture.
+     --img-pos: which part stays visible when cropped (x y). */
+  --img-fit:cover;
+  --img-pos:50% 15%;
+  /* level colours (muted) */
+  --c1:#72c3d4; --c2:#e3a955; --c3:#86c481; --c4:#dc6b63;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--body); font-size:18px; color:var(--text); background:var(--bg);
+  background-image:
+    radial-gradient(1100px 600px at 50% -15%, #4a0f1c 0%, transparent 62%),
+    radial-gradient(700px 500px at 95% 105%, #2c0b13 0%, transparent 65%),
+    radial-gradient(600px 400px at 0% 100%, #1c0a0e 0%, transparent 70%);
+  background-attachment:fixed; min-height:100dvh; overflow-x:hidden;
+}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:18px 14px 40px}
+[hidden]{display:none !important}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0;letter-spacing:.06em}
+.eyebrow{font-family:var(--serif);font-size:.72rem;letter-spacing:.35em;text-transform:uppercase;color:var(--gold)}
+.muted{color:var(--muted)}
+
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
+.btn{
+  font-family:var(--serif);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;
+  color:var(--gold2);background:linear-gradient(180deg,#2b0f16,#170709);
+  border:1px solid var(--gold-dim);border-radius:10px;padding:13px 18px;cursor:pointer;
+  transition:transform .15s,box-shadow .2s,border-color .2s,opacity .2s;
+  box-shadow:0 2px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(232,211,155,.12);
+}
+.btn:hover:not(:disabled){border-color:var(--gold2);box-shadow:0 0 18px rgba(200,164,90,.25),0 2px 10px rgba(0,0,0,.5);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn:focus-visible,.slot:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.btn.small{padding:9px 12px;font-size:.68rem;letter-spacing:.1em}
+.btn.danger{color:#f0b3ab;border-color:#7a3a35}
+.btn.active{background:linear-gradient(180deg,#8a1f33,#5a111f);border-color:var(--gold2);color:#fff3d6}
+.btn.gold{
+  color:#2a1405;border-color:#f1dca0;
+  background:linear-gradient(180deg,#f0d98f 0%,#c8a45a 55%,#a98439 100%);
+  box-shadow:0 4px 18px rgba(200,164,90,.35), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.btn.gold:hover:not(:disabled){box-shadow:0 0 30px rgba(232,211,155,.55),0 4px 18px rgba(0,0,0,.5)}
+.btn.spin{
+  width:100%;padding:22px 16px;font-size:clamp(1.05rem,2.8vw,1.4rem);letter-spacing:.16em;border-radius:14px;
+  color:#2a1405;border-color:#f6e4ae;
+  background:linear-gradient(180deg,#f3de98 0%,#cba85d 52%,#a98439 100%);
+  box-shadow:0 6px 26px rgba(200,164,90,.35), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn.spin:not(:disabled){animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 6px 26px rgba(200,164,90,.3),inset 0 1px 0 rgba(255,255,255,.55)}50%{box-shadow:0 6px 44px rgba(232,211,155,.65),inset 0 1px 0 rgba(255,255,255,.55)}}
+
+/* ==========================================================================
+   SETUP SCREEN
+   ========================================================================== */
+.screen{animation:fade .45s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero{text-align:center;margin:18px 0 22px}
+.hero h1{font-size:clamp(1.8rem,5.5vw,3.1rem);color:var(--gold2);text-shadow:0 0 30px rgba(200,164,90,.28);margin:6px 0 10px}
+.hero p{margin:0 auto;max-width:560px;color:var(--muted);font-size:1.1rem}
+.orn{display:block;margin:10px auto 0;width:180px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.setup-card{
+  max-width:640px;margin:0 auto;padding:22px 20px 24px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(60,14,26,.72),rgba(18,7,10,.86));
+  border:1px solid rgba(200,164,90,.35);box-shadow:0 20px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(232,211,155,.1);
+}
+.srow{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.sfield{flex:1;min-width:0}
+.sfield label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--serif);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.dots{display:inline-flex;gap:4px;align-items:center;color:var(--muted);letter-spacing:.06em}
+.dots i{display:inline-block;width:11px;height:11px;border:1px solid var(--gold-dim);border-radius:3px;background:rgba(200,164,90,.12)}
+input[type=text]{
+  width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(200,164,90,.4);
+  background:rgba(8,4,5,.75);color:var(--parch);font-family:var(--body);font-size:1.15rem;font-weight:600;
+}
+input[type=text]::placeholder{color:#6f6450;font-weight:500}
+input.err{border-color:#d9645e;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.badge{
+  flex:0 0 var(--bw);width:var(--bw);height:var(--bw);border-radius:8px;display:grid;place-items:center;
+  font-family:var(--serif);font-weight:700;font-size:1.05rem;color:#1c1410;box-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+.srow .badge{--bw:44px;flex-basis:44px;width:44px;height:44px;font-size:1.4rem;border-radius:10px}
+.b1{background:linear-gradient(135deg,#5f9cf0,#a671e8)}
+.b2{background:linear-gradient(135deg,#e88fb4,#f0c27e)}
+.b3{background:linear-gradient(135deg,#eaa6c9,#f4c8a8)}
+.b4{background:linear-gradient(135deg,#e6dc86,#9fd6b6)}
+.presets{margin:6px 0 4px}
+.presets h3{font-size:.72rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  font-family:var(--body);font-weight:700;font-size:.95rem;color:var(--parch);background:rgba(200,164,90,.08);
+  border:1px solid rgba(200,164,90,.35);border-radius:999px;padding:6px 14px;cursor:pointer;transition:.2s;
+}
+.chip:hover{background:rgba(200,164,90,.2);border-color:var(--gold2)}
+.formerr{min-height:1.4em;color:#f0a39b;margin:10px 0 4px;text-align:center;font-weight:600}
+.setup-card .btn.gold{width:100%;padding:18px;font-size:1.05rem;letter-spacing:.18em;margin-top:4px}
+
+/* ==========================================================================
+   GAME SCREEN
+   ========================================================================== */
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.brand h2{font-size:1.25rem;color:var(--gold2)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.layout{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1.25fr) minmax(300px,.8fr);gap:34px}}
+
+/* --- pyramid --- */
+.pyr-wrap{
+  padding:18px 6px 16px;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(124,27,46,.35),transparent 70%),linear-gradient(180deg,rgba(20,8,11,.55),rgba(10,5,7,.55));
+  border:1px solid rgba(200,164,90,.22);
+  min-width:0;
+}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 calc(var(--bw) + 8px)}
+.lvl{width:100%;display:flex;flex-direction:column;align-items:center}
+.cat{
+  font-family:var(--serif);font-weight:700;font-size:clamp(.68rem,2.5vw,.92rem);letter-spacing:.07em;text-align:center;
+  line-height:1.15;margin:4px 0 5px;max-width:100%;text-shadow:0 1px 6px rgba(0,0,0,.9);overflow-wrap:anywhere;
+}
+.c1{color:var(--c1)}.c2{color:var(--c2)}.c3{color:var(--c3)}.c4{color:var(--c4)}
+.rowwrap{position:relative;width:100%;display:flex;justify-content:center}
+.rowwrap .badge{position:absolute;left:calc(-1*(var(--bw) + 8px));top:50%;transform:translateY(-50%)}
+.row{display:flex;gap:var(--g);justify-content:center}
+.slot{
+  position:relative;width:var(--s);height:var(--s);border-radius:12px;overflow:hidden;padding:0;
+  background:rgba(255,255,255,.055);border:1px solid rgba(232,211,155,.28);
+  box-shadow:inset 0 0 18px rgba(0,0,0,.35);transition:transform .2s,box-shadow .25s,border-color .25s;
+  cursor:default;font:inherit;color:inherit;
+}
+.slot.empty{cursor:pointer}
+.slot.target{border-color:var(--gold2);animation:glow 1.3s ease-in-out infinite}
+.slot.over{background:rgba(232,211,155,.25);transform:scale(1.07)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 rgba(232,211,155,0),inset 0 0 18px rgba(0,0,0,.35)}50%{box-shadow:0 0 20px rgba(232,211,155,.7),inset 0 0 18px rgba(232,211,155,.12)}}
+.slot.filled{border:2px solid var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.slot.pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.55);opacity:0}100%{transform:scale(1);opacity:1}}
+.slot .pimg,.slot .mono{width:100%;height:100%}
+.slot .nm{
+  position:absolute;left:0;right:0;bottom:0;padding:10px 3px 3px;font-size:clamp(.5rem,1.9vw,.68rem);line-height:1.05;font-weight:700;
+  text-align:center;color:#fff3d6;background:linear-gradient(0deg,rgba(0,0,0,.88),transparent);
+}
+.pimg{display:block;width:100%;height:100%;object-fit:var(--img-fit);object-position:var(--img-pos);background:#1b0d11}
+.mono{display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#7c1b2e,#2b0a11 75%);}
+.mono svg{width:46%;fill:var(--gold-dim);opacity:.5}
+.progress{text-align:center;margin-top:14px;font-family:var(--serif);font-size:.72rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
+
+/* --- draw panel --- */
+.panel{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0;width:100%}
+.skipcount{
+  font-family:var(--serif);font-weight:700;letter-spacing:.2em;font-size:1rem;color:var(--gold2);
+  padding:8px 18px;border:1px solid rgba(200,164,90,.45);border-radius:999px;background:rgba(0,0,0,.35);
+}
+.skipcount.out{color:#f0a39b;border-color:#8a3d38}
+.card{
+  --cw:min(210px,56vw);width:var(--cw);border-radius:16px;padding:9px;position:relative;user-select:none;
+  background:linear-gradient(160deg,#f0e2bf,#cdb687);border:3px solid var(--gold);
+  box-shadow:0 14px 40px rgba(0,0,0,.65), inset 0 0 22px rgba(120,80,30,.3);
+}
+.card[draggable=true]{cursor:grab}
+.card .portrait{aspect-ratio:4/4.6;border-radius:9px;overflow:hidden;border:2px solid var(--burg);background:#1b0d11}
+.card .portrait .pimg,.card .portrait .mono{width:100%;height:100%}
+.cname{font-family:var(--serif);font-weight:700;color:var(--ink);text-align:center;font-size:1.05rem;letter-spacing:.05em;margin:10px 2px 4px;line-height:1.15;min-height:2.3em;display:grid;place-items:center}
+.card.back{background:linear-gradient(160deg,#6d1627,#2b0a11);border-color:var(--gold-dim)}
+.cardback{aspect-ratio:4/5.9;display:grid;place-items:center;text-align:center;border:1px solid rgba(232,211,155,.4);border-radius:9px;padding:14px;color:var(--gold2)}
+.cardback .sig{font-size:3.3rem;line-height:1;text-shadow:0 0 20px rgba(232,211,155,.6)}
+.cardback p{margin:8px 0 0;font-family:var(--serif);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.card.spinning{animation:shake2 .12s linear infinite}
+.card.spinning .portrait{filter:saturate(1.3) contrast(1.05)}
+@keyframes shake2{0%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(1.2deg) translateY(-2px)}100%{transform:rotate(-1.2deg) translateY(0)}}
+.card.land{animation:land .7s cubic-bezier(.2,1.3,.4,1)}
+@keyframes land{0%{transform:scale(.88) rotate(-3deg);box-shadow:0 0 0 rgba(232,211,155,0)}55%{transform:scale(1.07);box-shadow:0 0 60px rgba(232,211,155,.9)}100%{transform:none}}
+.status{min-height:2.6em;text-align:center;color:var(--parch);margin:0;font-size:1.08rem;max-width:340px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.panel .btn{width:100%}
+
+/* ==========================================================================
+   VICTORY
+   ========================================================================== */
+.win{text-align:center}
+.win h1{font-size:clamp(1.6rem,5vw,2.8rem);color:var(--gold2);text-shadow:0 0 34px rgba(232,211,155,.4);margin:8px 0}
+.win .pyr-wrap{max-width:620px;margin:18px auto}
+.summary{max-width:640px;margin:0 auto;text-align:left;display:grid;gap:10px}
+.sum-row{padding:12px 14px;border-radius:12px;background:rgba(20,8,11,.7);border:1px solid rgba(200,164,90,.25);display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center}
+.sum-row .badge{--bw:34px;width:34px;height:34px;flex-basis:34px;font-size:1.1rem}
+.sum-row b{display:block;font-family:var(--serif);letter-spacing:.06em;font-size:.95rem}
+.sum-row span{color:var(--parch);font-size:1.05rem}
+.skipsused{margin:18px 0 6px;font-family:var(--serif);letter-spacing:.2em;color:var(--gold);font-size:.9rem;text-transform:uppercase}
+.winbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.winbtns .btn{min-width:200px}
+
+/* ==========================================================================
+   MODALS + TOAST
+   ========================================================================== */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(4,2,3,.78);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;animation:fade .2s both}
+.modal{
+  width:min(640px,100%);max-height:86dvh;overflow:auto;border-radius:16px;padding:22px 20px;
+  background:linear-gradient(180deg,#3a0f1b,#150709);border:1px solid var(--gold);box-shadow:0 30px 80px #000;
+}
+.modal h2{color:var(--gold2);font-size:1.2rem;margin-bottom:8px}
+.modal p{margin:6px 0 14px;color:var(--parch)}
+.mbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.modal .srow{margin-bottom:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin:12px 0}
+.mini{border-radius:10px;overflow:hidden;border:1px solid rgba(200,164,90,.35);background:#120709;text-align:center}
+.mini .pimg,.mini .mono{width:100%;aspect-ratio:1;height:auto}
+.mini div.n{font-size:.72rem;font-weight:700;padding:4px 3px;line-height:1.1;min-height:2.4em;display:grid;place-items:center}
+.mini.sk{opacity:.4;filter:grayscale(.8)}
+.modal h3{font-size:.8rem;letter-spacing:.2em;color:var(--gold);margin:14px 0 4px;text-transform:uppercase}
+#toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:60;
+  background:#1d0a10;border:1px solid var(--gold);color:var(--gold2);padding:10px 18px;border-radius:999px;font-weight:700;transition:.3s;
+  max-width:92vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:560px){
+  body{font-size:16px}
+  #app{
+    width:100%;
+    padding:10px max(8px,env(safe-area-inset-right)) 24px max(8px,env(safe-area-inset-left));
+  }
+  .hero{margin:10px 0 16px}
+  .hero p{font-size:1rem;padding:0 4px}
+  .setup-card{padding:16px 12px 18px}
+  .topbar{justify-content:center;text-align:center}
+  .brand{width:100%}
+  .tools{justify-content:center;width:100%;gap:6px}
+  .btn.small{min-height:40px;padding:8px 9px;font-size:.6rem}
+  .srow{gap:9px}
+  .srow .badge{--bw:36px;width:36px;height:36px;flex-basis:36px}
+  .sfield label{font-size:.68rem;letter-spacing:.1em}
+  .dots i{width:8px;height:8px}
+  input[type=text]{font-size:16px}
+  .chips{justify-content:center}
+  .chip{min-height:40px;padding:9px 12px}
+  .layout{gap:14px}
+  .pyr-wrap{padding:10px 3px 12px}
+  .pyr{
+    --bw:36px;
+    --g:5px;
+    --s:min(64px,calc((100vw - 32px - 2*(var(--bw) + 6px) - 3*var(--g))/4));
+    gap:5px;
+    padding:0 calc(var(--bw) + 6px);
+  }
+  .cat{font-size:clamp(.62rem,2.8vw,.78rem);margin:3px 0 4px}
+  .rowwrap .badge{left:calc(-1*(var(--bw) + 6px))}
+  .slot{border-radius:8px}
+  .slot .nm{font-size:clamp(.46rem,2.2vw,.58rem);padding:7px 2px 2px}
+  .progress{margin-top:8px;font-size:.62rem}
+  .panel{gap:10px}
+  .card{--cw:min(190px,54vw)}
+  .status{min-height:2em;font-size:1rem}
+  .actions{max-width:360px;gap:8px}
+  .btn.spin{max-width:360px;min-height:56px;padding:16px 10px}
+  .actions .btn{min-height:46px}
+  .win .pyr-wrap{margin:12px auto}
+  .winbtns{display:grid;grid-template-columns:1fr;width:100%}
+  .winbtns .btn{min-width:0;width:100%}
+  .summary{gap:8px}
+  .sum-row{padding:10px}
+  .overlay{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+  .modal{max-height:90dvh;padding:16px 12px}
+  .mbtns{display:grid;grid-template-columns:1fr 1fr}
+  .mbtns .btn{min-height:44px}
+  .mgrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:7px}
+  #toast{bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}
+}
+@media(max-width:360px){
+  .pyr{
+    --bw:32px;
+    --g:4px;
+    --s:min(58px,calc((100vw - 24px - 2*(var(--bw) + 5px) - 3*var(--g))/4));
+    padding:0 calc(var(--bw) + 5px);
+  }
+  .rowwrap .badge{left:calc(-1*(var(--bw) + 5px))}
+  .cat{font-size:.62rem}
+  .setup-card .btn.gold{padding:15px 8px;letter-spacing:.12em}
+  .mgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #app{padding-top:6px;padding-bottom:12px}
+  .hero{margin:6px 0 10px}
+  .hero p{display:none}
+  .modal{max-height:92dvh}
+  .layout{grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);gap:10px}
+  .card{--cw:min(150px,34vw)}
+  .panel{gap:7px}
+  .btn.spin{padding:12px 8px}
+  .actions .btn{min-height:40px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<main id="app">
+
+  <!-- ============================ SETUP ============================ -->
+  <section id="setup" class="screen" hidden>
+    <div class="hero">
+      <div class="eyebrow">The Hogwarts Challenge</div>
+      <h1>Character Pyramid</h1>
+      <span class="orn"></span>
+      <p>Name a category for each level. Then spin for random characters and place them where they belong &mdash; fill all ten slots to win.</p>
+    </div>
+    <div class="setup-card">
+      <div id="setupRows"></div>
+      <div class="presets">
+        <h3>Need ideas? Try a preset</h3>
+        <div class="chips" id="presetChips"></div>
+      </div>
+      <div class="formerr" id="formErr"></div>
+      <button class="btn gold" data-act="start">Start Game</button>
+    </div>
+  </section>
+
+  <!-- ============================= GAME ============================ -->
+  <section id="game" class="screen" hidden>
+    <header class="topbar">
+      <div class="brand"><div class="eyebrow">Hogwarts Challenge</div><h2>Character Pyramid</h2></div>
+      <nav class="tools">
+        <button class="btn small" id="undoBtn" data-act="undo">&#8630; Undo Last Placement</button>
+        <button class="btn small" data-act="remaining">View Remaining Characters</button>
+        <button class="btn small" data-act="edit">Edit Pyramid</button>
+        <button class="btn small danger" data-act="restart">Restart Game</button>
+      </nav>
+    </header>
+    <div class="layout">
+      <div class="pyr-wrap">
+        <div id="pyramid"></div>
+        <div class="progress" id="progress"></div>
+      </div>
+      <aside class="panel">
+        <div class="skipcount" id="skipCount">SKIPS: 0/3</div>
+        <div class="card back" id="card"></div>
+        <p class="status" id="status"></p>
+        <button class="btn spin" id="spinBtn" data-act="spin">SPIN FOR CHARACTER</button>
+        <div class="actions">
+          <button class="btn" id="placeBtn" data-act="place">Place</button>
+          <button class="btn" id="skipBtn" data-act="skip">Skip</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================ VICTORY ========================== -->
+  <section id="victory" class="screen win" hidden></section>
+</main>
+
+<div id="modalRoot" hidden></div>
+<div id="toast"></div>
+
+<script>
+/* ==========================================================================
+   HARRY POTTER CHARACTER PYRAMID
+   Single-file game: no backend, no keys. State is saved in localStorage.
+   Portraits are fetched at runtime (free, keyless) from the Harry Potter
+   Fandom wiki API and cached; if offline, styled monogram cards are used.
+   ========================================================================== */
+(() => {
+'use strict';
+
+/* ------------------------------ CONSTANTS ------------------------------ */
+// Pyramid shape, top to bottom (matches the reference: 1 slot on top, 4 at the base).
+// Change this array to reshape the pyramid, e.g. [4,3,2,1] for an inverted one.
+const LEVELS  = [1, 2, 3, 4];
+const OFFSET  = LEVELS.map((_, i) => LEVELS.slice(0, i).reduce((a, b) => a + b, 0));
+const TOTAL   = LEVELS.reduce((a, b) => a + b, 0);   // 10 slots
+const MAX_SKIPS = 3;
+const STORE_KEY = 'hpPyramid.v1';
+
+/* ------------------------------ CHARACTER POOL ------------------------- */
+// Exactly the 35 requested characters.
+//
+// PORTRAITS: each line is   Display name | image address (the <img src>)
+// Put the picture files in the SAME folder as index.html and make sure the name
+// written here matches the file exactly. Change the extension per character
+// to .png, .jpg or .jpeg to match the file you saved, e.g.  Harry Potter|harry-potter.jpg
+// (An address can also be a subfolder like "pics/harry.jpg" or a full https:// link.)
+const RAW = `
+Harry Potter|harry.webp
+Hermione Granger|hermione.webp
+Ron Weasley|ron.jpg
+Albus Dumbledore|albus.jpg
+Severus Snape|severus.png
+Minerva McGonagall|minerva.jpg
+Sirius Black|sirius.jpg
+Remus Lupin|remus.jpg
+Luna Lovegood|luna.jpg
+Neville Longbottom|neville.jpg
+Draco Malfoy|draco.jpg
+Bellatrix Lestrange|bellatrix.webp
+Lord Voldemort|lord.png
+Rubeus Hagrid|rubeus.jpg
+Ginny Weasley|ginny.png
+Fred Weasley|Fred.webp
+George Weasley|george.webp
+Molly Weasley|molly.webp
+Arthur Weasley|arthur.webp
+Dobby|dobby.png
+Cedric Diggory|cedric.webp
+Cho Chang|cho.webp
+Lucius Malfoy|lucius.webp
+Narcissa Malfoy|narcissa.webp
+Peter Pettigrew|peter.webp
+Dolores Umbridge|dolores.jpeg
+Gilderoy Lockhart|gilderoy.webp
+Horace Slughorn|horace.webp
+Argus Filch|argus.png
+Dudley Dursley|dudley.webp
+Vernon Dursley|vernon.jpg
+Petunia Dursley|petunia.jpg
+Mad-Eye Moody|mad-eye.jpg
+Fleur Delacour|fleur.jpg
+Viktor Krum|viktor.jpg
+Nymphadora Tonks|nymphadora.webp
+Bill Weasley|bill.webp
+Pomona Sprout|pomona.webp
+`;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const CHARS = [];                // pool (each character appears once)
+const CMAP  = {};                // id -> character
+RAW.trim().split('\n').forEach(line => {
+  const [name, src] = line.split('|').map(s => s.trim());
+  const id = slug(name);
+  if (!name || CMAP[id]) return;
+  const ch = { id, name, src: src || (id + '.png') };
+  CHARS.push(ch); CMAP[id] = ch;
+});
+
+/* ------------------------------ PRESETS -------------------------------- */
+const DEFAULT_CATS = ['Muggle', 'Triwizard Champions', 'Slytherin', 'Gryffindor'];
+const PRESETS = [
+  { name: 'Houses & Champions', cats: DEFAULT_CATS },
+  { name: 'Order & Legends',    cats: ['Possessed a Deathly Hallow','Became Headmaster or Headmistress','Members of the Order of the Phoenix','Attended Hogwarts'] },
+  { name: 'Dark Side',          cats: ['Killed by Voldemort or his followers','Death Eaters','Pure-blood families','Hogwarts staff'] },
+  { name: 'Four Houses',        cats: ['Hufflepuff','Ravenclaw','Slytherin','Gryffindor'] },
+  { name: 'Hogwarts Life',      cats: ['Ghosts','Hogwarts professors','Quidditch players','Weasley family'] },
+];
+const PLACEHOLDERS = ['e.g. Muggle','e.g. Triwizard Champions','e.g. Slytherin','e.g. Gryffindor'];
+
+/* ------------------------------ STATE ---------------------------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fresh = () => ({ slots: Array(TOTAL).fill(null), history: [], skipped: [], skips: 0, current: null });
+
+let S = loadState();      // persistent state (phase: 'setup' | 'play' | 'won')
+let busy = false;         // true while the spin animation is running
+let placing = false;      // true after pressing PLACE (empty slots glow)
+
+function loadState(){
+  const base = { cats: DEFAULT_CATS.slice(), phase: 'setup', ...fresh() };
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (!d) return base;
+    const s = { ...base, ...d };
+    if (!Array.isArray(s.cats) || s.cats.length !== 4) s.cats = DEFAULT_CATS.slice();
+    s.slots   = Array.from({length: TOTAL}, (_, i) => (d.slots && CMAP[d.slots[i]]) ? d.slots[i] : null);
+    s.skipped = (d.skipped || []).filter(id => CMAP[id]);
+    s.history = (d.history || []).filter(i => Number.isInteger(i) && s.slots[i]);
+    s.skips   = Math.min(MAX_SKIPS, Math.max(s.skips | 0, s.skipped.length));
+    s.current = CMAP[s.current] && !s.slots.includes(s.current) && !s.skipped.includes(s.current) ? s.current : null;
+    if (s.phase === 'play' && s.slots.every(Boolean)) s.phase = 'won';
+    if (!['setup','play','won'].includes(s.phase)) s.phase = 'setup';
+    return s;
+  } catch (e) { return base; }
+}
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+const filled    = () => S.slots.filter(Boolean).length;
+const remaining = () => CHARS.filter(c => !S.slots.includes(c.id) && !S.skipped.includes(c.id) && S.current !== c.id);
+const inProgress = () => S.history.length > 0 || S.skips > 0 || !!S.current;
+
+/* ------------------------------ PORTRAITS ------------------------------ */
+// Each portrait is a normal <img src="..."> using the address from the character list above.
+// If a file is missing, an empty portrait frame is shown (the name is always shown on the card).
+const BROKEN = {};                         // ids whose image file could not be loaded
+const mono = ch => `<div class="mono" aria-label="${esc(ch.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 22c.6-5 4-8 8.5-8s7.9 3 8.5 8z"/></svg></div>`;
+const portrait = ch => BROKEN[ch.id]
+  ? mono(ch)
+  : `<img class="pimg" data-id="${ch.id}" src="${esc(ch.src)}" alt="${esc(ch.name)}" draggable="false">`;
+// If a file is missing or broken, fall back to the empty frame.
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains('pimg')) { const ch = CMAP[t.dataset.id]; if (ch) { BROKEN[ch.id] = true; t.outerHTML = mono(ch); } }
+}, true);
+
+/* ------------------------------ RENDERING ------------------------------ */
+function renderAll(){
+  $('#setup').hidden   = S.phase !== 'setup';
+  $('#game').hidden    = S.phase !== 'play';
+  $('#victory').hidden = S.phase !== 'won';
+  if (S.phase === 'setup') renderSetup();
+  if (S.phase === 'play'){ renderPyramid('#pyramid', true); renderPanel(); }
+  if (S.phase === 'won')   renderVictory();
+}
+
+/* ---- Pyramid (used by game + victory screens) ---- */
+function pyramidHTML(interactive){
+  let h = '<div class="pyr">';
+  LEVELS.forEach((n, l) => {
+    h += `<div class="lvl"><div class="cat c${l+1}">${esc(S.cats[l])}</div><div class="rowwrap"><div class="badge b${l+1}">${l+1}</div><div class="row">`;
+    for (let k = 0; k < n; k++) {
+      const i = OFFSET[l] + k, id = S.slots[i], ch = id && CMAP[id];
+      const tag = interactive ? 'button' : 'div';
+      if (ch) h += `<${tag} class="slot filled" data-slot="${i}" title="${esc(ch.name)}">${portrait(ch)}<span class="nm">${esc(ch.name)}</span></${tag}>`;
+      else    h += `<${tag} class="slot empty${placing && S.current ? ' target' : ''}" data-slot="${i}" aria-label="Empty slot, level ${l+1}"></${tag}>`;
+    }
+    h += '</div></div></div>';
+  });
+  return h + '</div>';
+}
+function renderPyramid(sel, interactive){
+  $(sel).innerHTML = pyramidHTML(interactive);
+  if (interactive) $('#progress').textContent = `${filled()} of ${TOTAL} slots filled`;
+}
+
+/* ---- Draw panel ---- */
+function cardHTML(ch){
+  return ch
+    ? `<div class="portrait">${portrait(ch)}</div><div class="cname">${esc(ch.name)}</div>`
+    : `<div class="cardback"><div><div class="sig">&#10022;</div><p>Your next character awaits</p></div></div>`;
+}
+function renderCard(ch){
+  const c = $('#card');
+  c.className = c.className.replace(/\bback\b/g,'').trim() + (ch ? '' : ' back');
+  c.innerHTML = cardHTML(ch);
+}
+function renderPanel(){
+  const outOfSkips = S.skips >= MAX_SKIPS;
+  const sc = $('#skipCount');
+  sc.textContent = `SKIPS: ${S.skips}/${MAX_SKIPS}`;
+  sc.classList.toggle('out', outOfSkips);
+  $('#spinBtn').disabled  = busy || !!S.current || filled() >= TOTAL;
+  $('#placeBtn').disabled = busy || !S.current;
+  $('#placeBtn').classList.toggle('active', placing && !!S.current);
+  $('#skipBtn').disabled  = busy || !S.current || outOfSkips;
+  $('#skipBtn').textContent = outOfSkips ? 'No Skips Left' : 'Skip';
+  $('#undoBtn').disabled  = busy || !S.history.length;
+  if (!busy) {
+    const ch = S.current ? CMAP[S.current] : null;
+    renderCard(ch);
+    $('#card').draggable = !!ch;
+  }
+  let msg;
+  if (busy) msg = 'The wand chooses&hellip;';
+  else if (S.current) msg = placing ? 'Pick an empty slot in the pyramid.'
+        : outOfSkips ? 'No skips left &mdash; you must place this character.'
+        : 'Place it in any slot, or skip it.';
+  else msg = outOfSkips ? 'No skips left &mdash; every draw must be placed. Spin!' : 'Spin to draw a character.';
+  $('#status').innerHTML = msg;
+  renderPyramid('#pyramid', true);
+}
+
+/* ---- Setup screen ---- */
+function renderSetup(){
+  let h = '';
+  LEVELS.forEach((n, l) => {
+    h += `<div class="srow"><div class="badge b${l+1}">${l+1}</div><div class="sfield">
+      <label for="cat${l}"><span>Level ${l+1}</span><span class="dots">${'<i></i>'.repeat(n)} &nbsp;${n} slot${n>1?'s':''}</span></label>
+      <input type="text" id="cat${l}" maxlength="60" autocomplete="off" placeholder="${PLACEHOLDERS[l]}" value="${esc(S.cats[l])}"></div></div>`;
+  });
+  $('#setupRows').innerHTML = h;
+  $('#presetChips').innerHTML = PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(p.name)}</button>`).join('');
+}
+function readSetup(){ return LEVELS.map((_, l) => ($(`#cat${l}`).value || '').trim()); }
+
+/* ---- Victory screen ---- */
+function renderVictory(){
+  const rows = LEVELS.map((n, l) => {
+    const names = S.slots.slice(OFFSET[l], OFFSET[l] + n).map(id => CMAP[id] ? CMAP[id].name : '—').join(' · ');
+    return `<div class="sum-row"><div class="badge b${l+1}">${l+1}</div><div><b class="c${l+1}">${esc(S.cats[l])}</b><span>${esc(names)}</span></div></div>`;
+  }).join('');
+  $('#victory').innerHTML = `
+    <div class="eyebrow">Challenge Complete</div>
+    <h1>The Pyramid Is Complete</h1><span class="orn"></span>
+    <div class="pyr-wrap">${pyramidHTML(false)}</div>
+    <div class="summary">${rows}</div>
+    <div class="skipsused">Skips used: ${S.skips} / ${MAX_SKIPS}</div>
+    <div class="winbtns">
+      <button class="btn gold" data-act="again">Play Again (Same Categories)</button>
+      <button class="btn" data-act="newgame">New Game &middot; New Categories</button>
+    </div>`;
+}
+
+/* ------------------------------ GAME ACTIONS --------------------------- */
+function startGame(cats){
+  S = { cats, phase: 'play', ...fresh() };
+  placing = false; busy = false;
+  save(); renderAll(); window.scrollTo(0, 0);
+}
+
+// SPIN: rapidly cycle through random characters, decelerate, land on the real pick.
+function doSpin(){
+  if (busy || S.current || filled() >= TOTAL) return;
+  const pool = remaining();
+  if (!pool.length) return toast('No characters left in the pool.');
+  const target = pool[(Math.random() * pool.length) | 0];   // never a placed, skipped or duplicate character
+  busy = true; placing = false; renderPanel();
+  const card = $('#card');
+  card.classList.remove('land'); card.classList.add('spinning');
+  const cyc = pool;
+  const total = 26 + ((Math.random() * 8) | 0);
+  let n = 0, last = null;
+  const step = () => {
+    n++;
+    let c;
+    if (n >= total) c = target;
+    else do { c = cyc[(Math.random() * cyc.length) | 0]; } while (c === last && cyc.length > 1);
+    last = c; renderCard(c);
+    if (n < total) setTimeout(step, 50 + Math.pow(n / total, 3) * 300);   // slows down toward the end
+    else land(target);
+  };
+  step();
+}
+function land(c){
+  busy = false; S.current = c.id; save();
+  const card = $('#card');
+  card.classList.remove('spinning'); void card.offsetWidth; card.classList.add('land');
+  renderPanel();
+  const r = card.getBoundingClientRect(); burst(r.left + r.width/2, r.top + r.height/2, 40);
+}
+
+function togglePlace(){ if (busy || !S.current) return; placing = !placing; renderPanel(); }
+
+function placeAt(i){
+  if (busy || !S.current || S.slots[i]) return;
+  S.slots[i] = S.current; S.history.push(i); S.current = null; placing = false; save();
+  renderAll();
+  const el = document.querySelector(`#pyramid [data-slot="${i}"]`);
+  if (el){ el.classList.add('pop'); const r = el.getBoundingClientRect(); burst(r.left + r.width/2, r.top + r.height/2, 24); }
+  if (filled() >= TOTAL) {
+    setTimeout(() => {
+      if (filled() >= TOTAL && S.phase === 'play') { S.phase = 'won'; save(); renderAll(); window.scrollTo(0,0); celebrate(); }
+    }, 1100);
+  }
+}
+
+function doSkip(){
+  if (busy || !S.current || S.skips >= MAX_SKIPS) return;
+  S.skipped.push(S.current);      // skipped characters never return this game
+  S.skips++; S.current = null; placing = false; save(); renderAll();
+}
+
+function undo(){
+  if (busy || !S.history.length) return;
+  const i = S.history.pop(), ch = CMAP[S.slots[i]];
+  S.slots[i] = null; placing = false; save(); renderAll();   // character returns to the pool automatically
+  toast(`${ch ? ch.name : 'Character'} returned to the pool`);
+}
+
+async function restart(){
+  if (inProgress()) {
+    const ok = await confirmBox('Restart this game?', 'Your current pyramid, skips and drawn character will be lost. Your categories stay the same.', 'Restart');
+    if (!ok) return;
+  }
+  startGame(S.cats.slice());
+}
+
+/* ------------------------------ MODALS --------------------------------- */
+function openModal(html){ const r = $('#modalRoot'); r.innerHTML = `<div class="overlay" data-act="overlay"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; r.hidden = false; return r; }
+function closeModal(){ const r = $('#modalRoot'); r.hidden = true; r.innerHTML = ''; }
+
+function confirmBox(title, text, okLabel){
+  return new Promise(res => {
+    const r = openModal(`<h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="mbtns"><button class="btn" data-m="no">Cancel</button><button class="btn gold" data-m="yes">${esc(okLabel || 'Confirm')}</button></div>`);
+    r.onclick = e => {
+      const b = e.target.closest('[data-m]');
+      if (b) { closeModal(); res(b.dataset.m === 'yes'); }
+      else if (e.target.classList.contains('overlay')) { closeModal(); res(false); }
+    };
+  });
+}
+
+function openEdit(){
+  let h = '<h2>Edit Pyramid</h2><p>Change your categories any time. Characters already placed stay where they are.</p>';
+  LEVELS.forEach((n, l) => {
+    h += `<div class="srow"><div class="badge b${l+1}">${l+1}</div><div class="sfield"><label for="ec${l}"><span>Level ${l+1}</span><span class="dots">${n} slot${n>1?'s':''}</span></label>
+      <input type="text" id="ec${l}" maxlength="60" value="${esc(S.cats[l])}"></div></div>`;
+  });
+  h += '<div class="mbtns"><button class="btn" data-m="no">Cancel</button><button class="btn gold" data-m="save">Save</button></div>';
+  const r = openModal(h);
+  r.onclick = e => {
+    const b = e.target.closest('[data-m]');
+    if (b && b.dataset.m === 'save') {
+      const v = LEVELS.map((_, l) => ($(`#ec${l}`).value || '').trim());
+      const bad = v.findIndex(x => !x);
+      if (bad >= 0) { const el = $(`#ec${bad}`); el.classList.add('err'); el.focus(); return; }
+      S.cats = v; save(); closeModal(); renderAll(); toast('Pyramid updated');
+    } else if (b || e.target.classList.contains('overlay')) closeModal();
+  };
+}
+
+function openRemaining(){
+  const rem = remaining(), sk = S.skipped.map(id => CMAP[id]);
+  const mini = (c, cls) => `<div class="mini ${cls || ''}" title="${esc(c.name)}">${portrait(c)}<div class="n">${esc(c.name)}</div></div>`;
+  const r = openModal(`<h2>Remaining Characters</h2>
+    <p class="muted" style="margin-bottom:8px">${rem.length} left in the pool &middot; ${filled()} placed &middot; ${sk.length} skipped (never return)</p>
+    <input type="text" id="remSearch" placeholder="Search characters&hellip;" autocomplete="off">
+    <div class="mgrid" id="remGrid"></div>
+    ${sk.length ? `<h3>Skipped</h3><div class="mgrid">${sk.map(c => mini(c, 'sk')).join('')}</div>` : ''}
+    <div class="mbtns"><button class="btn gold" data-m="no">Close</button></div>`);
+  const draw = q => { $('#remGrid').innerHTML = rem.filter(c => c.name.toLowerCase().includes(q.toLowerCase())).map(c => mini(c)).join('') || '<p class="muted">No matches.</p>'; };
+  draw('');
+  $('#remSearch').addEventListener('input', e => draw(e.target.value));
+  r.onclick = e => { if (e.target.closest('[data-m]') || e.target.classList.contains('overlay')) closeModal(); };
+}
+
+/* ------------------------------ TOAST ---------------------------------- */
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ------------------------------ EVENTS --------------------------------- */
+document.addEventListener('click', e => {
+  const slot = e.target.closest('.slot[data-slot]');
+  if (slot && slot.classList.contains('empty') && S.phase === 'play') {
+    if (S.current) placeAt(+slot.dataset.slot);
+    else if (!busy) toast('Spin for a character first');
+    return;
+  }
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  switch (t.dataset.act) {
+    case 'start': {
+      const cats = readSetup(), bad = [];
+      cats.forEach((c, l) => { const el = $(`#cat${l}`); el.classList.remove('err'); if (!c) { bad.push(l); void el.offsetWidth; el.classList.add('err'); } });
+      if (bad.length) { $('#formErr').textContent = 'Give every level a category to begin.'; $(`#cat${bad[0]}`).focus(); return; }
+      $('#formErr').textContent = ''; startGame(cats); break;
+    }
+    case 'preset': { const p = PRESETS[+t.dataset.i]; S.cats = p.cats.slice(); save(); renderSetup(); $('#formErr').textContent = ''; break; }
+    case 'spin':      doSpin(); break;
+    case 'place':     togglePlace(); break;
+    case 'skip':      doSkip(); break;
+    case 'undo':      undo(); break;
+    case 'restart':   restart(); break;
+    case 'edit':      openEdit(); break;
+    case 'remaining': openRemaining(); break;
+    case 'again':     startGame(S.cats.slice()); break;
+    case 'newgame':   S = { cats: S.cats, phase: 'setup', ...fresh() }; save(); renderAll(); window.scrollTo(0,0); break;
+  }
+});
+// Remember category edits on the setup screen as the player types.
+document.addEventListener('input', e => {
+  if (e.target.id && /^cat\d$/.test(e.target.id)) {
+    e.target.classList.remove('err');
+    S.cats[+e.target.id.slice(3)] = e.target.value; save();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#modalRoot').hidden) closeModal();
+  if (e.key === 'Enter' && S.phase === 'setup' && e.target.id && /^cat\d$/.test(e.target.id)) {
+    const n = +e.target.id.slice(3);
+    if (n < 3) $(`#cat${n+1}`).focus(); else document.querySelector('[data-act="start"]').click();
+  }
+});
+
+/* Drag the character card onto an empty slot (desktop). Tap-to-place covers touch. */
+document.addEventListener('dragstart', e => {
+  if (e.target.id === 'card' && S.current && !busy) { e.dataTransfer.setData('text/plain', S.current); e.dataTransfer.effectAllowed = 'move'; placing = true; setTimeout(renderPyramidKeep, 0); }
+  else e.preventDefault();
+});
+document.addEventListener('dragend', () => { placing = false; if (S.phase === 'play') renderPanel(); });
+document.addEventListener('dragover', e => { const s = e.target.closest('.slot.empty'); if (s && S.current) { e.preventDefault(); s.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('over'); });
+document.addEventListener('drop', e => { const s = e.target.closest('.slot.empty'); if (s && S.current) { e.preventDefault(); placeAt(+s.dataset.slot); } });
+function renderPyramidKeep(){ if (S.phase === 'play') renderPyramid('#pyramid', true); }
+
+/* ------------------------------ SPARKLES ------------------------------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = $('#fx'), cx = cv.getContext('2d');
+let W = 0, H = 0; const amb = [], bursts = [];
+function resize(){ const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; cv.style.width = W+'px'; cv.style.height = H+'px'; cx.setTransform(d,0,0,d,0,0); }
+const mk = init => ({ x: Math.random()*W, y: init ? Math.random()*H : H+10, r: Math.random()*1.8+.4, vy: -(Math.random()*.25+.06), dx: (Math.random()-.5)*.18, ph: Math.random()*6.28, sp: Math.random()*.025+.006 });
+function burst(x, y, n){
+  if (reduce) return;
+  for (let i = 0; i < n; i++) { const a = Math.random()*6.28, v = Math.random()*3.2+.8; bursts.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 1, life: 1, r: Math.random()*2.2+.8 }); }
+}
+function celebrate(){ for (let k = 0; k < 6; k++) setTimeout(() => burst(Math.random()*W, Math.random()*H*.6 + 60, 55), k*260); }
+function frame(){
+  cx.clearRect(0, 0, W, H);
+  amb.forEach(p => {
+    p.y += p.vy; p.x += p.dx + Math.sin(p.ph)*.15; p.ph += p.sp;
+    if (p.y < -10) Object.assign(p, mk(false));
+    cx.globalAlpha = .18 + .4*(Math.sin(p.ph*3)*.5 + .5);
+    cx.fillStyle = '#e8d39b'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+  });
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i]; b.x += b.vx; b.y += b.vy; b.vy += .06; b.vx *= .985; b.life -= .014;
+    if (b.life <= 0) { bursts.splice(i, 1); continue; }
+    cx.globalAlpha = Math.max(b.life, 0); cx.fillStyle = '#f3de98'; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 6.283); cx.fill();
+  }
+  cx.globalAlpha = 1; requestAnimationFrame(frame);
+}
+resize(); addEventListener('resize', resize);
+if (!reduce) { const n = innerWidth < 600 ? 28 : 55; for (let i = 0; i < n; i++) amb.push(mk(true)); }
+requestAnimationFrame(frame);
+
+/* ------------------------------ BOOT ----------------------------------- */
+renderAll();
+if (S.phase === 'won') celebrate();
+})();
+</script>
+</body>
+</html>
